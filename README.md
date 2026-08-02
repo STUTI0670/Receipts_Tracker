@@ -1,223 +1,159 @@
-# Receipt Tracker — Complete Beginner's Guide
+# Receipt Tracker
 
----
+A lightweight full-stack app for managing personal or business receipts. Users can add, search, filter, edit, and delete receipt records, including an image preview for each item.
 
-## The Big Picture
+## Features
 
-This app has three layers working together:
+- Add new receipts with store name, amount, category, and optional image
+- View all saved receipts in a clean dashboard
+- Search by store name
+- Filter by category
+- Edit existing entries
+- Delete records
+- Toggle between light and dark mode
+- Store receipt data in MongoDB
+- Upload receipt images as base64 data URLs
 
-```
-Browser (React)  ──axios──▶  Express Server  ──mongoose──▶  MongoDB Atlas
-   App.jsx                     server.js                      (cloud DB)
-        ◀──────── JSON ────────────────────── JSON ───────────────────
-```
+## Tech Stack
 
-- **Frontend** (App.jsx) — what you see and click. Runs at localhost:5173
-- **Backend** (server.js) — receives requests, talks to the database. Runs at localhost:5000
-- **Database** (MongoDB Atlas) — stores everything permanently in the cloud
+- Frontend: React + Vite
+- Backend: Node.js + Express
+- Database: MongoDB with Mongoose
+- HTTP client: Axios
+- Styling: custom CSS and React components
 
-Think of it like a restaurant: React is the dining room, Express is the kitchen, MongoDB is the pantry.
+## Project Structure
 
----
-
-## SERVER.JS — Line by Line
-
-```js
-const express  = require("express");
-const cors     = require("cors");
-const mongoose = require("mongoose");
-```
-
-`require` is Node's way of importing tools — like picking tools from a toolbox before starting work.
-
-- **express** — the web server framework
-- **cors** — allows your React app (port 5173) to talk to this server (port 5000).
-  Without it, the browser blocks all requests as a security rule.
-- **mongoose** — translates JavaScript into MongoDB queries
-
----
-
-```js
-app.use(cors());
-app.use(express.json({ limit: "10mb" }));
+```text
+Receipts Tracker/
+├── crud-backend/
+│   ├── server.js
+│   ├── package.json
+│   └── README.md
+├── my-react-app/
+│   ├── src/
+│   ├── public/
+│   ├── package.json
+│   ├── vite.config.js
+│   └── index.html
+├── README.md
+└── package.json
 ```
 
-These are **middleware** — code that runs on every single request before it reaches your routes.
-Like a security checkpoint at the door.
+## Prerequisites
 
-- `cors()` — unlocks cross-port communication
-- `express.json({ limit: "10mb" })` — reads the request body as JSON and converts it into a
-  JavaScript object. The 10mb limit is needed because base64 receipt images can be large
-  (the default was 100kb — too small)
+Before starting, make sure you have:
 
----
+- Node.js 18+
+- npm
+- A MongoDB Atlas account or local MongoDB instance
 
-```js
-mongoose.connect("mongodb+srv://...")
-  .then(() => console.log("MongoDB Connected"))
-  .catch((err) => console.log(err));
+## Setup
+
+### 1) Install backend dependencies
+
+```bash
+cd crud-backend
+npm install
 ```
 
-Connects to your MongoDB Atlas cloud database using the connection string.
-`.then` runs if it works, `.catch` runs if it fails (e.g. IP not whitelisted).
+### 2) Install frontend dependencies
 
----
-
-```js
-const ItemSchema = new mongoose.Schema({
-  store:    String,
-  amount:   String,
-  category: String,
-  image:    String,
-});
-const Item = mongoose.model("Item", ItemSchema);
+```bash
+cd ../my-react-app
+npm install
 ```
 
-- **Schema** — a blueprint that defines what fields every receipt must have and their data types
-- **Model** (Item) — the tool you use to interact with the database:
-  - `new Item(data)` — creates a new document
-  - `Item.find()` — fetches all documents
-  - `Item.findByIdAndDelete(id)` — removes one document
+### 3) Configure environment variables
 
----
+Create a `.env` file inside `crud-backend/`:
 
-## The 4 Routes (CRUD)
-
-**CRUD** = Create, Read, Update, Delete — the four operations every data app needs.
-
----
-
-### CREATE — POST /items
-
-```js
-app.post("/items", async (req, res) => {
-  const item = new Item(req.body);
-  await item.save();
-  res.json(item);
-});
+```env
+PORT=5000
+MONGODB_URI=mongodb+srv://your-user:your-password@your-cluster.mongodb.net/your-database
+FRONTEND_URL=http://localhost:5173
 ```
 
-- Triggered when React calls `axios.post(API, form)`
-- `req.body` = the form data React sent (store, amount, category, image)
-- `new Item(req.body)` creates a new document
-- `.save()` writes it to MongoDB — MongoDB auto-assigns a unique `_id`
-- `res.json(item)` sends the saved item back to React
+If you do not use environment variables, the backend will fall back to the default MongoDB URI already defined in `server.js`.
 
----
+## Run the app
 
-### READ — GET /items
+### Start the backend
 
-```js
-app.get("/items", async (req, res) => {
-  const items = await Item.find();
-  res.json(items);
-});
+```bash
+cd crud-backend
+node server.js
 ```
 
-- Triggered when React calls `axios.get(API)` on page load
-- `Item.find()` with no arguments = "give me everything"
-- Sends back the full array of receipts as JSON
+The API will run on:
 
----
-
-### DELETE — DELETE /items/:id
-
-```js
-app.delete("/items/:id", async (req, res) => {
-  await Item.findByIdAndDelete(req.params.id);
-  res.json({ message: "Deleted" });
-});
+```text
+http://localhost:5000
 ```
 
-- `:id` is a **route parameter** — a placeholder in the URL
-- When React calls `axios.delete("/items/abc123")`, Express captures `abc123` as `req.params.id`
-- MongoDB finds the document with that `_id` and permanently removes it
+### Start the frontend
 
----
-
-### UPDATE — PUT /items/:id
-
-```js
-app.put("/items/:id", async (req, res) => {
-  await Item.findByIdAndUpdate(req.params.id, req.body);
-  res.json({ message: "Updated" });
-});
+```bash
+cd my-react-app
+npm run dev -- --host 0.0.0.0
 ```
 
-- Same as delete but instead of removing, MongoDB finds the document by `_id`
-  and overwrites its fields with the new data from `req.body`
+The app will be available at:
 
----
-
-```js
-app.listen(5000, () => console.log("Server running"));
+```text
+http://localhost:5173
 ```
 
-Starts the server and makes it listen for incoming requests on port 5000.
+## API Endpoints
 
----
+### GET /items
+Returns all receipt records.
 
-## async/await Explained Simply
+### POST /items
+Creates a new receipt record.
 
-Every route has `async` and every database call uses `await`. Here is why.
+### PUT /items/:id
+Updates an existing receipt record.
 
-Talking to a database takes time. Without async/await, the whole server would freeze
-and wait — no other requests could be handled meanwhile.
+### DELETE /items/:id
+Deletes a receipt record.
 
-- `async` marks a function as "this will do some waiting"
-- `await` says "pause right here until this finishes, but let other code run meanwhile"
+## Data Model
 
-**Analogy:** A chef puts a dish in the oven and goes to prep another meal
-instead of standing frozen watching it cook.
+Each receipt record contains:
 
----
-
-## APP.JSX — The Frontend
-
-### useState — Memory
-
-```js
-const [items, setItems] = useState([]);
+```json
+{
+  "store": "Walmart",
+  "amount": "42.75",
+  "category": "Groceries",
+  "image": "data:image/jpeg;base64,..."
+}
 ```
 
-Creates a piece of data (`items`) and its updater function (`setItems`).
-When you call `setItems(newData)`, React automatically re-renders the page with the new value.
-Never change state directly — always use the setter.
+## Usage
 
-| State      | Stores                                         |
-|------------|------------------------------------------------|
-| form       | What is typed in all 4 inputs                  |
-| items      | All receipts from MongoDB                      |
-| editId     | Which receipt is being edited (null = Add mode)|
-| search     | Store search text                              |
-| filterCat  | Category filter text                           |
-| viewImg    | Image URL for lightbox (null = closed)         |
-| isDark     | Dark mode on/off                               |
+1. Open the frontend in the browser.
+2. Enter a store name, amount, and category.
+3. Optionally add a receipt image.
+4. Click Add to save the receipt.
+5. Use search and category filters to find records quickly.
+6. Edit or remove entries as needed.
 
----
+## Notes
 
-### useEffect — Runs Once on Load
+- The backend allows large JSON payloads up to 10 MB so image uploads can be stored safely.
+- CORS is enabled for the frontend development origin.
+- The project is designed as a simple full-stack CRUD app and is easy to extend.
 
-```js
-useEffect(() => { fetchItems(); }, []);
-```
+## License
 
-The `[]` means "run this exactly once, right after the component first appears on screen."
-This is where the initial data fetch happens.
+This project is for learning and personal use.
 
-**Analogy:** An alarm set for when you arrive at work — fires once, does its job.
+## Contributing
 
----
+Feel free to fork the project, improve the UI, add validation, or extend the backend features.
 
-### Data Flow — Adding a Receipt
-
-1. User types → `onChange` fires → `setForm(...)` updates state → input reflects new value
-2. User picks image → `FileReader` converts it to base64 string → stored in `form.image`
-3. User clicks **Add** → `submit()` runs → `axios.post(API, form)` sends data to Express
-4. Express saves to MongoDB → MongoDB assigns `_id` → sends saved item back
-5. `fetchItems()` re-runs → `setItems(res.data)` → React re-renders → new row appears in table
-
----
 
 ### Data Flow — Editing a Receipt
 
