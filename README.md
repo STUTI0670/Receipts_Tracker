@@ -70,11 +70,11 @@ Create a `.env` file inside `crud-backend/`:
 
 ```env
 PORT=5000
-MONGODB_URI=mongodb+srv://your-user:your-password@your-cluster.mongodb.net/your-database
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/<database>
 FRONTEND_URL=http://localhost:5173
 ```
 
-If you do not use environment variables, the backend will fall back to the default MongoDB URI already defined in `server.js`.
+The backend reads the MongoDB URI from `process.env.MONGODB_URI` and will not start without it.
 
 ## Run the app
 
